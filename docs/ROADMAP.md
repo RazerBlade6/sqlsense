@@ -40,7 +40,7 @@ Shared: Bedrock LLMs · CloudWatch/X-Ray traces · eval suite in CI · AWS CDK
 |---|---|---|
 | Dataset | Dunnhumby "The Complete Journey" (alternative: M5) | It's relational (transactions, products, households, demographics, campaigns, coupons, causal data), so SQL questions with joins come naturally, and the campaign tables give the RAG side real material |
 | API hosting | FastAPI container on **Lambda** (Lambda Web Adapter) behind a Function URL, outside any VPC | About $0 when idle; reaches Bedrock, Athena and DynamoDB without NAT or VPC endpoints. App Runner is closed to new customers as of April 30, 2026. |
-| Vector store | **Aurora PostgreSQL Serverless v2 + pgvector**, min 0 ACU, accessed through the **RDS Data API** | The Data API (HTTPS) lets the Lambda stay out of a VPC. The cost is a ~15s cold resume. |
+| Vector store | **Aurora PostgreSQL Serverless v2 + pgvector**, min 0 ACU, accessed through the **RDS Data API** | The Data API (HTTPS) lets the Lambda stay out of a VPC. The cost is a cold resume: usually ~15s, longer after a long idle period. |
 | Hosting fallback | ECS Fargate in a public subnet (no NAT), RDS in a private subnet | Use this if Lambda + Data API causes friction. About $35–40/month idle because of the ALB. |
 | Frontend | Static Next export on S3 + CloudFront | Cheap and simple |
 | LLMs | Claude on Bedrock: Haiku 5.5 for the planner and data-quality summaries, Sonnet 5.5 for SQL and synthesis. Amazon Nova Micro/Pro until Claude access is live. Model IDs set in config. | Cost and latency split |
