@@ -39,8 +39,9 @@ SCHEMA = [
 
 _COLUMNS = "chunk_id, doc_id, doc_type, title, heading, path, content, metadata"
 
-# A cluster paused at 0 ACU takes about 15 seconds to resume.
-_RESUME_WAIT_S = 45
+# A cluster paused at 0 ACU usually resumes in about 15 seconds, but took over 45 after weeks
+# idle. Keep this below the API Lambda's 2-minute timeout.
+_RESUME_WAIT_S = 90
 
 
 class PgVectorStore:

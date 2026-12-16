@@ -46,7 +46,7 @@ Set `RETRIEVAL_STORE` to choose. The two keyword rankings differ in detail: Post
 ## pgvector on Aurora Serverless v2
 
 `SqlSenseRetrieval` deploys:
-- **Cluster:** Aurora PostgreSQL 17 with a minimum of **0 ACU**. It pauses after 10 idle minutes, and storage is the main cost. The first query after a pause waits about 15 s while it resumes. `PgVectorStore` retries `DatabaseResumingException` for up to 45 s.
+- **Cluster:** Aurora PostgreSQL 17 with a minimum of **0 ACU**. It pauses after 10 idle minutes, and storage is the main cost. The first query after a pause usually waits about 15 s while it resumes, but a resume after weeks idle took more than 45 s. `PgVectorStore` retries `DatabaseResumingException` for up to 90 s, which fits within the API Lambda's 2-minute timeout.
 - **Network:** a VPC with isolated subnets only, so there is no NAT gateway and no internet route.
 - **Access:** the API reaches the database through the **RDS Data API** over HTTPS, so its Lambda needs no VPC.
 - **Two database roles:**
