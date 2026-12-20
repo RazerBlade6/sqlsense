@@ -40,7 +40,7 @@ Shared: Bedrock LLMs · CloudWatch/X-Ray traces · eval suite in CI · AWS CDK
 |---|---|---|
 | Dataset | Dunnhumby "The Complete Journey" (alternative: M5) | It's relational (transactions, products, households, demographics, campaigns, coupons, causal data), so SQL questions with joins come naturally, and the campaign tables give the RAG side real material |
 | API hosting | FastAPI container on **Lambda** (Lambda Web Adapter) behind a Function URL, outside any VPC | About $0 when idle; reaches Bedrock, Athena and DynamoDB without NAT or VPC endpoints. App Runner is closed to new customers as of April 30, 2026. |
-| Vector store | **Aurora PostgreSQL Serverless v2 + pgvector**, min 0 ACU, accessed through the **RDS Data API** | The Data API (HTTPS) lets the Lambda stay out of a VPC. The cost is a ~15s cold resume. |
+| Vector store | **Aurora PostgreSQL Serverless v2 + pgvector**, min 0 ACU, accessed through the **RDS Data API** | The Data API (HTTPS) lets the Lambda stay out of a VPC. The cost is a cold resume: usually ~15s, longer after a long idle period. |
 | Hosting fallback | ECS Fargate in a public subnet (no NAT), RDS in a private subnet | Use this if Lambda + Data API causes friction. About $35–40/month idle because of the ALB. |
 | Frontend | Static Next export on S3 + CloudFront | Cheap and simple |
 | LLMs | Claude on Bedrock: Haiku 5.5 for the planner and data-quality summaries, Sonnet 5.5 for SQL and synthesis. Amazon Nova Micro/Pro until Claude access is live. Model IDs set in config. | Cost and latency split |
@@ -141,9 +141,9 @@ Hardening backlog: cdk-nag in `cdk synth`; re-bootstrap with a least-privilege C
 
 **Done when:** `POST /query` answers "top 10 categories by sales in the last 13 weeks" against Athena ✅ (weeks 41–53, partition-filtered, 1.7 MB scanned, 1.3 s). Baseline recorded ✅.
 
-## Phase 2: RAG, planner, memory, UI 🚧
+## Phase 2: RAG, planner, memory, UI ✅
 
-Built and evaluated locally; it is deployed and evaluated in production by CD on merge. Details are in [RETRIEVAL.md](RETRIEVAL.md) and [EVALS.md](EVALS.md).
+Details are in [RETRIEVAL.md](RETRIEVAL.md) and [EVALS.md](EVALS.md).
 
 **Document corpus** (synthetic, and labeled as synthetic)
 - [x] **Data dictionary:** one page per table, generated from the catalog and then annotated by hand with joins and caveats.
@@ -175,8 +175,11 @@ Built and evaluated locally; it is deployed and evaluated in production by CD on
 
 **Eval v1:** 36 questions, scored on execution accuracy, routing accuracy and retrieval recall@5.
 - [x] Local results: **94–97%** overall, definition questions **12/13** (Phase 1: 1/3), routing 97–100%, recall@5 90–95%.
+- [x] First post-deploy run against the deployed API (pgvector, Athena, DynamoDB memory): **36/36**, p50 latency 4.8 s.
 
-**Done when:** the deployed site answers a "both" question with citations and a trace, and the post-deploy eval passes.
+**Done when:** the deployed site answers a "both" question with citations and a trace ✅. "What was the household retention rate from Q3 to Q4?" retrieved the definition from pgvector, ran on Athena (0.4 MB scanned) and returned 96.55% with a citation. The post-deploy eval passes ✅.
+
+*First-deploy fix:* CDK applies `.dockerignore` when staging the image's build context, and the allowlist had dropped the Dockerfile itself. An infra test now checks the staged context.
 
 ## Phase 3: Production layer (~2 weeks)
 
